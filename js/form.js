@@ -23,7 +23,6 @@ const SCALE_MIN = 25;
 const SCALE_MAX = 100;
 const MAX_HASHTAGS = 5;
 const MAX_COMMENT_LENGTH = 140;
-const MAX_COMMENTS_LENGTH = 20;
 
 const FILE_TYPES = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -43,6 +42,8 @@ const updateScale = () => {
   scaleValue.value = `${currentScale}%`;
   previewImage.style.transform = `scale(${currentScale / 100})`;
 };
+
+scaleValue.readOnly = true;
 
 scaleSmaller.addEventListener('click', () => {
   if (currentScale > SCALE_MIN) {
@@ -148,21 +149,19 @@ const effects = {
 };
 
 let currentEffect = 'none';
-let sliderInstance = null;
 
 const updateEffect = (value) => {
   const effect = effects[currentEffect];
 
   previewImage.style.filter = effect.filter(value);
+
   effectLevelValue.value = value;
 };
 
 const destroySlider = () => {
-  if (sliderElement && sliderElement.noUiSlider) {
+  if (sliderElement.noUiSlider) {
     sliderElement.noUiSlider.destroy();
   }
-
-  sliderInstance = null;
 };
 
 const createSlider = (effectName) => {
@@ -170,7 +169,7 @@ const createSlider = (effectName) => {
 
   destroySlider();
 
-  if (!sliderElement || !window.noUiSlider) {
+  if (!window.noUiSlider) {
     return;
   }
 
@@ -184,9 +183,7 @@ const createSlider = (effectName) => {
     connect: 'lower'
   });
 
-  sliderInstance = sliderElement.noUiSlider;
-
-  sliderInstance.on('update', (values, handle) => {
+  sliderElement.noUiSlider.on('update', (values, handle) => {
     updateEffect(Number(values[handle]));
   });
 };
@@ -198,6 +195,7 @@ const changeEffect = (effectName) => {
 
   if (effectName === 'none') {
     previewImage.style.filter = '';
+    effectLevelValue.value = '';
     effectLevel.classList.add('hidden');
     destroySlider();
     return;
@@ -215,14 +213,105 @@ effectsList.addEventListener('change', (evt) => {
 });
 
 
-let previewUrl = null;
-const initialPreviewSrc = previewImage.src;
+function openForm() {
+  overlay.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+
+  document.addEventListener('keydown', onDocumentKeydown);
+}
+
+function closeMessage(message) {
+  if (message) {
+    message.remove();
+  }
+}
+
+function onDocumentKeydown(evt) {
+  if (evt.key !== 'Escape') {
+    return;
+  }
+
+  const activeElement = document.activeElement;
+
+  if (
+    activeElement === hashtagsInput ||
+    activeElement === commentInput
+  ) {
+    return;
+  }
+
+  const message = document.querySelector('.success, .error');
+
+  if (message) {
+    closeMessage(message);
+    return;
+  }
+
+  evt.preventDefault();
+  closeForm();
+}
 
 const effectPreviews = form.querySelectorAll('.effects__preview');
+
+const initialPreviewSrc = previewImage.src;
 
 const initialEffectBackgrounds = Array.from(effectPreviews).map(
   (element) => element.style.backgroundImage
 );
+
+let previewUrl = null;
+
+const resetEffects = () => {
+  currentEffect = 'none';
+
+  const originalEffect = form.querySelector('#effect-none');
+
+  if (originalEffect) {
+    originalEffect.checked = true;
+  }
+
+  previewImage.style.filter = '';
+  previewImage.className = 'effects__preview--none';
+
+  effectLevelValue.value = '';
+  effectLevel.classList.add('hidden');
+
+  destroySlider();
+
+  effectPreviews.forEach((element, index) => {
+    element.style.backgroundImage = initialEffectBackgrounds[index];
+  });
+};
+
+function closeForm() {
+  form.reset();
+
+  overlay.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+
+  fileInput.value = '';
+
+  currentScale = 100;
+  updateScale();
+
+  previewImage.src = initialPreviewSrc;
+  previewImage.style.filter = '';
+  previewImage.style.transform = '';
+
+  resetEffects();
+
+  pristine.reset();
+
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+
+  document.removeEventListener('keydown', onDocumentKeydown);
+}
+
+cancelButton.addEventListener('click', closeForm);
+
 
 const loadPreview = () => {
   const file = fileInput.files[0];
@@ -259,102 +348,6 @@ const loadPreview = () => {
 
 fileInput.addEventListener('change', loadPreview);
 
-
-const openForm = () => {
-  overlay.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-
-  document.addEventListener('keydown', onDocumentKeydown);
-};
-
-
-const resetEffects = () => {
-  currentEffect = 'none';
-
-  const originalEffect = form.querySelector('#effect-none');
-
-  if (originalEffect) {
-    originalEffect.checked = true;
-  }
-
-  previewImage.style.filter = '';
-  previewImage.className = 'effects__preview--none';
-
-  effectLevel.classList.add('hidden');
-
-  destroySlider();
-
-  if (sliderElement && window.noUiSlider) {
-    createSlider('none');
-  }
-
-  effectPreviews.forEach((element, index) => {
-    element.style.backgroundImage = initialEffectBackgrounds[index];
-  });
-};
-
-
-const closeForm = () => {
-  form.reset();
-
-  overlay.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-
-  fileInput.value = '';
-
-  currentScale = 100;
-  updateScale();
-
-  previewImage.src = initialPreviewSrc;
-
-  previewImage.style.filter = '';
-  previewImage.style.transform = '';
-
-  resetEffects();
-
-  pristine.reset();
-
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-    previewUrl = null;
-  }
-
-  document.removeEventListener('keydown', onDocumentKeydown);
-};
-
-function onDocumentKeydown(evt) {
-  if (evt.key !== 'Escape') {
-    return;
-  }
-
-  const activeElement = document.activeElement;
-
-  if (
-    activeElement === hashtagsInput ||
-    activeElement === commentInput
-  ) {
-    return;
-  }
-
-  const message = document.querySelector('.success, .error');
-
-  if (message) {
-    closeMessage(message);
-    return;
-  }
-
-  evt.preventDefault();
-  closeForm();
-}
-
-cancelButton.addEventListener('click', closeForm);
-
-
-const closeMessage = (message) => {
-  if (message) {
-    message.remove();
-  }
-};
 
 const showMessage = (type) => {
   const template = document.querySelector(`#${type}`);
@@ -398,13 +391,12 @@ const sendData = async (data) => {
 
     closeForm();
     showMessage('success');
-  } catch {
+  } catch (error) {
     showMessage('error');
   } finally {
     submitButton.disabled = false;
   }
 };
-
 form.addEventListener('submit', (evt) => {
   evt.preventDefault();
 
@@ -419,8 +411,7 @@ form.addEventListener('submit', (evt) => {
 const initForm = () => {
   updateScale();
   effectLevel.classList.add('hidden');
+  effectLevelValue.value = '';
 };
-
-initForm();
 
 export { initForm };

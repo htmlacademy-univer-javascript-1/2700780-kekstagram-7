@@ -4,4 +4,3 @@ import { initForm } from './form.js';
 
 renderPhotos(photos);
 initForm();
-
