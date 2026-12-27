@@ -1,3 +1,5 @@
+import { isEscapeKey } from './util.js';
+
 const showLoadError = (retryLoad) => {
   const banner = document.createElement('div');
   const button = document.createElement('button');
@@ -36,7 +38,7 @@ const showMessage = (type) => {
   }
 
   function onDocumentKeydown(evt) {
-    if (evt.key === 'Escape') {
+    if (isEscapeKey(evt)) {
       evt.preventDefault();
       closeMessage();
     }
