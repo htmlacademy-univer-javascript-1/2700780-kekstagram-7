@@ -1,3 +1,4 @@
+import { isEscapeKey } from './util.js';
 import { sendPhoto } from './api.js';
 import { showMessage } from './messages.js';
 import { initPhotoPreview } from './photo-preview.js';
@@ -76,29 +77,23 @@ const pristine = new Pristine(form, {
   errorTextClass: 'pristine-error'
 });
 
-let currentScale = SCALE_MAX;
 let currentEffect = 'none';
 let uploadController = null;
 let hashtagError = '';
 
-const updateScale = () => {
-  scaleValue.value = `${currentScale}%`;
-  previewImage.style.transform = `scale(${currentScale / SCALE_MAX})`;
+const setScale = (value) => {
+  const scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, value));
+  scaleValue.value = `${scale}%`;
+  previewImage.style.transform = `scale(${scale / SCALE_MAX})`;
 };
 
-scaleSmaller.addEventListener('click', () => {
-  if (currentScale > SCALE_MIN) {
-    currentScale -= SCALE_STEP;
-    updateScale();
-  }
-});
+const changeScale = (step) => {
+  const scale = parseInt(scaleValue.value, 10);
+  setScale(scale + step);
+};
 
-scaleBigger.addEventListener('click', () => {
-  if (currentScale < SCALE_MAX) {
-    currentScale += SCALE_STEP;
-    updateScale();
-  }
-});
+scaleSmaller.addEventListener('click', () => changeScale(-SCALE_STEP));
+scaleBigger.addEventListener('click', () => changeScale(SCALE_STEP));
 
 const getHashtagError = (value) => {
   const hashtags = value.toLowerCase().match(/\S+/g) || [];
@@ -196,7 +191,7 @@ effectsList.addEventListener('change', (evt) => {
 });
 
 function onDocumentKeydown(evt) {
-  if (evt.key !== 'Escape' || document.querySelector('body > .error')) {
+  if (!isEscapeKey(evt) || document.querySelector('body > .error')) {
     return;
   }
 
@@ -210,6 +205,7 @@ function onDocumentKeydown(evt) {
 }
 
 const openForm = () => {
+  setScale(SCALE_MAX);
   overlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
   document.addEventListener('keydown', onDocumentKeydown);
@@ -227,8 +223,7 @@ const onFormReset = () => {
   overlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
 
-  currentScale = SCALE_MAX;
-  previewImage.style.transform = '';
+  setScale(SCALE_MAX);
   changeEffect('none');
   pristine.reset();
   fileInput.focus();

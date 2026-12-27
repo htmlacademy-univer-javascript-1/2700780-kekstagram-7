@@ -1,4 +1,4 @@
-import { debounce } from './functions.js';
+import { debounce } from './util.js';
 import { renderPhotos } from './pictures.js';
 
 const RANDOM_PHOTO_COUNT = 10;
